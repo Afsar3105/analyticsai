@@ -1,0 +1,705 @@
+
+.workspaceLayout {
+  min-height: 100vh;
+}
+
+.workspace {
+  height: 100vh;
+  margin-left: 250px;
+  width: calc(100% - 250px);
+  padding: 0 6%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--color-text-primary);
+  background:
+    radial-gradient(circle at 15% 5%, rgba(113, 149, 255, 0.12), transparent 32%),
+    radial-gradient(circle at 90% 20%, rgba(177, 140, 255, 0.10), transparent 30%),
+    var(--color-background);
+}
+
+.header {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 0 18px;
+}
+
+.headerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 750;
+  letter-spacing: -1.5px;
+}
+
+.description {
+  margin: 8px 0 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Sticky database selector */
+
+.databaseBar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto 18px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-glass);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(20px);
+}
+
+.databaseInfo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 170px;
+}
+
+.databaseIcon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(113, 149, 255, 0.14);
+  color: var(--color-primary);
+  font-size: 20px;
+}
+
+.databaseText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.databaseText label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.databaseText span {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.databaseControls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.databaseSelect {
+  width: min(100%, 420px);
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.databaseSelect:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(113, 149, 255, 0.12);
+}
+
+.connectButton {
+  min-height: 42px;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid rgba(113, 149, 255, 0.35);
+  border-radius: 10px;
+  background: rgba(113, 149, 255, 0.10);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.connectButton:hover {
+  background: rgba(113, 149, 255, 0.18);
+  border-color: var(--color-primary);
+}
+
+/* Scrollable analysis area */
+
+.analysisArea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 0 28px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.welcomeState {
+  max-width: 760px;
+  margin: 7vh auto 40px;
+  text-align: center;
+}
+
+.welcomeIcon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 20px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 17px;
+  background: var(--color-glass);
+  color: var(--color-primary);
+  font-size: 25px;
+  box-shadow: var(--shadow-card);
+}
+
+.welcomeState h2 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+}
+
+.welcomeState > p {
+  max-width: 540px;
+  margin: 12px auto 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.suggestionSection {
+  margin-top: 38px;
+}
+
+.suggestionSection h3 {
+  margin: 0 0 15px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sampleButton {
+  min-height: 76px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  background: var(--color-glass);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sampleButton:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.sampleButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Fixed question composer */
+
+.questionComposer {
+  position: relative;
+  z-index: 15;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 0 22px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
+.questionInput {
+  width: 100%;
+  min-height: 66px;
+  max-height: 150px;
+  padding: 15px 17px;
+  resize: vertical;
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  outline: none;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.questionInput:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(113, 149, 255, 0.12);
+}
+
+.questionInput::placeholder {
+  color: var(--color-text-muted);
+}
+
+.composerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.helperText {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.askButton {
+  min-height: 42px;
+  padding: 0 20px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-gradient);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.askButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.askButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Status and results */
+
+.status {
+  margin: 20px 0;
+  padding: 15px 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-glass);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.error {
+  border-color: rgba(255, 100, 100, 0.35);
+  color: #ff8585;
+}
+
+.resultSection {
+  display: grid;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 17px;
+  background: var(--color-glass);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(20px);
+}
+
+.panelTitle {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.panelDescription {
+  margin: 0 0 20px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.sqlCode {
+  overflow-x: auto;
+  padding: 17px;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: rgba(5, 10, 25, 0.45);
+  color: #b8caff;
+  font-family: Consolas, Monaco, monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resultMeta {
+  margin: 0 0 15px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+}
+
+.resultsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.resultsTable th,
+.resultsTable td {
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--color-border);
+  white-space: nowrap;
+}
+
+.resultsTable th {
+  background: rgba(113, 149, 255, 0.08);
+  color: var(--color-text-primary);
+  font-weight: 700;
+}
+
+.resultsTable td {
+  color: var(--color-text-secondary);
+}
+
+.resultsTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.emptyResults {
+  padding: 26px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .workspace {
+    margin-left: 210px;
+    width: calc(100% - 210px);
+    padding: 0 4%;
+  }
+
+  .databaseBar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .databaseControls {
+    width: 100%;
+  }
+
+  .databaseSelect {
+    flex: 1;
+  }
+
+  .suggestions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .workspace {
+    height: calc(100vh - 60px);
+    margin-left: 0;
+    width: 100%;
+    padding: 0 18px;
+  }
+
+  .header {
+    padding-top: 22px;
+  }
+
+  .heading {
+    font-size: 27px;
+  }
+
+  .description {
+    font-size: 12px;
+  }
+
+  .databaseBar {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .databaseControls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .databaseSelect,
+  .connectButton {
+    width: 100%;
+  }
+
+  .welcomeState {
+    margin-top: 35px;
+  }
+
+  .questionComposer {
+    padding-bottom: 14px;
+  }
+
+  .composerFooter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .askButton {
+    width: 100%;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+}
+
+
+
+
+
+
+
+
+/* Chat conversation layout */
+
+.analysisArea {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.welcomeState {
+  max-width: 760px;
+  margin: 12vh auto 40px;
+  text-align: center;
+}
+
+.chatMessages {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 10px 0 30px;
+}
+
+.messageGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.userMessageRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.userMessage {
+  max-width: 75%;
+  padding: 13px 18px;
+  border: 1px solid rgba(113, 149, 255, 0.25);
+  border-radius: 18px 18px 4px 18px;
+  background: rgba(113, 149, 255, 0.14);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.assistantMessageRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+}
+
+.assistantAvatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 11px;
+  background: var(--color-glass);
+  color: var(--color-primary);
+  font-size: 17px;
+}
+
+.assistantMessage {
+  flex: 1;
+  min-width: 0;
+}
+
+.assistantName {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.answerText {
+  margin-bottom: 14px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
+.assistantMessage .panel {
+  margin-bottom: 15px;
+}
+
+.assistantMessage .panel:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 650px) {
+  .analysisArea {
+    padding: 18px 0;
+  }
+
+  .chatMessages {
+    gap: 24px;
+  }
+
+  .userMessage {
+    max-width: 90%;
+  }
+
+  .assistantMessageRow {
+    gap: 8px;
+  }
+
+  .assistantAvatar {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+
+
+.sqlDisclosure {
+  width: 100%;
+}
+
+.sqlSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sqlSummary::-webkit-details-marker {
+  display: none;
+}
+
+.sqlSummary::after {
+  content: "⌄";
+  color: var(--text-secondary, #aab4ca);
+  font-size: 17px;
+  transition: transform 0.2s ease;
+}
+
+.sqlDisclosure[open] .sqlSummary::after {
+  transform: rotate(180deg);
+}
+
+.sqlHint {
+  margin-left: auto;
+  color: var(--text-secondary, #aab4ca);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.sqlDisclosure .sqlCode {
+  margin-top: 16px;
+}
+
+
+
+
+.reportActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}

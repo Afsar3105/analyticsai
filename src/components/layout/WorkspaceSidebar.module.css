@@ -1,0 +1,318 @@
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    width: 250px;
+    padding: 25px 18px;
+    background: var(--color-background-secondary);
+    border-right: 1px solid var(--color-border);
+  }
+  
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 55px;
+    color: var(--color-text-primary);
+    font-size: 19px;
+    font-weight: 750;
+    letter-spacing: -0.7px;
+    text-decoration: none;
+  }
+  
+  .brandIcon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--color-gradient);
+    color: white;
+  }
+  
+  .sidebarLabel {
+    display: block;
+    margin: 0 0 15px 10px;
+    color: var(--color-text-muted);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.4px;
+  }
+  
+  .navigation {
+    display: grid;
+    gap: 7px;
+  }
+  
+  .navItem,
+  .navItemDisabled {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+  
+  .navItem {
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  
+  .navItem:hover {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+  
+  .navItem > span,
+  .navItemDisabled > span {
+    font-size: 17px;
+  }
+  
+  .navActive {
+    background: var(--color-primary-soft);
+    color: var(--color-primary);
+  }
+  
+  .navItemDisabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  
+  .navItemDisabled small {
+    margin-left: auto;
+    font-size: 9px;
+    color: var(--color-text-muted);
+  }
+  
+  .sidebarBottom {
+    position: relative;
+    margin-top: auto;
+  }
+  
+  .guestCard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 8px;
+    border-top: 1px solid var(--color-border);
+  }
+  
+  .guestIcon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  
+  .guestCard strong {
+    display: block;
+    color: var(--color-text-primary);
+    font-size: 11px;
+  }
+  
+  .guestCard p {
+    margin-top: 3px;
+    color: var(--color-text-muted);
+    font-size: 10px;
+  }
+  
+  .signInButton {
+    display: block;
+    padding: 12px;
+    margin-top: 12px;
+    border-radius: 9px;
+    background: var(--color-gradient);
+    color: white;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  
+  .backLink {
+    display: block;
+    margin-top: 18px;
+    color: var(--color-text-muted);
+    font-size: 11px;
+    text-align: center;
+    text-decoration: none;
+  }
+  
+  .backLink:hover {
+    color: var(--color-primary);
+  }
+  
+  /* PROFILE DROPDOWN */
+  
+  .profileWrapper {
+    position: relative;
+    width: 100%;
+  }
+  
+  .profileButton {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+  
+  .profileButton:hover {
+    background: rgba(120, 149, 255, 0.08);
+    border-color: var(--color-border);
+  }
+  
+  .profileInfo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 5px;
+  }
+  
+  .profileInfo strong {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-size: 13px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .profileInfo span {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .profileChevron {
+    color: var(--color-text-secondary);
+    font-size: 16px;
+  }
+  
+  .profileDismiss {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    border: none;
+    background: transparent;
+    cursor: default;
+  }
+  
+  .profileMenu {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 0;
+    z-index: 21;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: var(--color-surface-elevated);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.3);
+    animation: profileMenuAppear 0.18s ease;
+  }
+  
+  .profileMenuHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 9px 10px;
+  }
+  
+  .profileMenuHeader strong {
+    color: var(--color-text-primary);
+    font-size: 13px;
+  }
+  
+  .profileMenuHeader span {
+    overflow-wrap: anywhere;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+  }
+  
+  .profileMenuDivider {
+    height: 1px;
+    margin: 7px 0;
+    background: var(--color-border);
+  }
+  
+  .logoutMenuItem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #ff8585;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  
+  .logoutMenuItem:hover {
+    background: rgba(255, 100, 100, 0.1);
+  }
+  
+  @keyframes profileMenuAppear {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @media (max-width: 900px) {
+    .sidebar {
+      width: 210px;
+    }
+  }
+  
+  @media (max-width: 650px) {
+    .sidebar {
+      position: static;
+      width: 100%;
+      min-height: auto;
+      padding: 16px;
+      border-right: none;
+      border-bottom: 1px solid var(--color-border);
+    }
+  
+    .brand {
+      margin-bottom: 18px;
+    }
+  
+    .sidebarSection,
+    .sidebarBottom {
+      display: none;
+    }
+  }

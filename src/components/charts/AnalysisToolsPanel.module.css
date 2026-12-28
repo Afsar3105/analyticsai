@@ -1,0 +1,276 @@
+
+.toolsContainer {
+    width: 100%;
+    margin-top: 18px;
+  }
+  
+  .toolSelector {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+  }
+  
+  .toolButton {
+    padding: 9px 16px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-secondary, #aab4ca);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease,
+      color 0.2s ease;
+  }
+  
+  .toolButton:hover {
+    border-color: rgba(120, 149, 255, 0.5);
+    color: var(--text-primary, #ffffff);
+  }
+  
+  .activeTool {
+    background: rgba(120, 149, 255, 0.16);
+    border-color: #7895ff;
+    color: #a9bbff;
+  }
+  
+  .toolPanel {
+    width: 100%;
+    padding: 20px;
+    border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.025);
+    animation: panelAppear 0.2s ease;
+  }
+  
+  .panelTitle {
+    margin: 0 0 18px;
+    color: var(--text-primary, #ffffff);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  
+  .chartWrapper {
+    width: 100%;
+    height: 300px;
+  }
+  
+  .emptyMessage {
+    margin: 0;
+    padding: 18px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-secondary, #aab4ca);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  
+  .kpiGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 13px;
+  }
+  
+  .kpiCard {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid rgba(120, 149, 255, 0.16);
+    border-radius: 11px;
+    background: rgba(120, 149, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .kpiLabel {
+    color: var(--text-secondary, #aab4ca);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  
+  .kpiValue {
+    color: var(--text-primary, #ffffff);
+    font-size: 24px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  
+  .kpiNote {
+    margin: 14px 0 0;
+    color: var(--text-secondary, #aab4ca);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  
+  .explanationText {
+    margin: 0;
+    color: var(--text-primary, #e5eaf5);
+    font-size: 14px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  
+  @keyframes panelAppear {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @media (max-width: 650px) {
+    .toolSelector {
+      gap: 7px;
+    }
+  
+    .toolButton {
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+  
+    .toolPanel {
+      padding: 14px;
+    }
+  
+    .chartWrapper {
+      height: 250px;
+    }
+  
+    .kpiGrid {
+      grid-template-columns: 1fr 1fr;
+    }
+  
+    .kpiValue {
+      font-size: 20px;
+    }
+  }
+
+
+
+
+
+
+.chartControls {
+    display: grid;
+    grid-template-columns: minmax(180px, 0.8fr) minmax(250px, 1.5fr);
+    gap: 18px;
+    margin: 18px 0;
+    padding: 16px;
+    border: 1px solid var(--border-subtle, rgba(255,255,255,0.1));
+    border-radius: 10px;
+    background: rgba(255,255,255,0.025);
+  }
+  
+  .controlGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+  }
+  
+  .controlLabel {
+    color: var(--text-secondary, #aab4ca);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  
+  .columnSelect {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--border-subtle, rgba(255,255,255,0.14));
+    border-radius: 8px;
+    background: var(--surface-secondary, #151f35);
+    color: var(--text-primary, #fff);
+    font-size: 13px;
+    outline: none;
+  }
+  
+  .columnSelect:focus {
+    border-color: #7895ff;
+  }
+  
+  .columnSelect option {
+    background: #151f35;
+    color: #fff;
+  }
+  
+  .metricOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  
+  .metricOption {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle, rgba(255,255,255,0.12));
+    border-radius: 7px;
+    color: var(--text-secondary, #aab4ca);
+    font-size: 12px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  
+  .metricOption input {
+    accent-color: #7895ff;
+    cursor: pointer;
+  }
+  
+  .panelDescription {
+    margin: 6px 0 12px;
+    color: var(--text-secondary, #aab4ca);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  
+  @media (max-width: 650px) {
+    .chartControls {
+      grid-template-columns: 1fr;
+    }
+  
+    .metricOptions {
+      gap: 7px;
+    }
+  }
+  
+  
+
+
+
+  .kpiMetricGroup {
+    margin-top: 22px;
+  }
+  
+  .kpiMetricTitle {
+    margin: 0 0 12px;
+    color: var(--text-primary, #fff);
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  
+  .kpiMetricGroup .kpiGrid {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(135px, 1fr)
+    );
+  }
+  
+  @media (max-width: 650px) {
+    .kpiMetricGroup .kpiGrid {
+      grid-template-columns: repeat(
+        auto-fit,
+        minmax(120px, 1fr)
+      );
+    }
+  }

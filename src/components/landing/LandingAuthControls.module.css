@@ -1,0 +1,218 @@
+
+.guestActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .loginButton,
+  .signupButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0 19px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.2s ease;
+  }
+  
+  .loginButton {
+    color: var(--color-text-primary);
+    background: transparent;
+  }
+  
+  .loginButton:hover {
+    color: var(--color-primary);
+    background: var(--color-surface);
+  }
+  
+  .signupButton {
+    color: #FFFFFF;
+    background: linear-gradient(110deg, #718FFF, #A78BFA);
+    box-shadow: 0 5px 18px rgba(113, 143, 255, 0.18);
+  }
+  
+  .signupButton:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(113, 143, 255, 0.3);
+  }
+  
+  .profileWrapper {
+    position: relative;
+    z-index: 50;
+  }
+  
+  .profileButton {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .profileButton:hover {
+    border-color: var(--color-primary);
+    background: var(--color-surface-elevated);
+  }
+  
+  .avatar {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #718FFF, #A78BFA);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  
+  .profileText {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  
+  .profileName {
+    max-width: 135px;
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .profileSubtitle {
+    color: var(--color-text-secondary);
+    font-size: 10px;
+  }
+  
+  .chevron {
+    margin-left: 5px;
+    color: var(--color-text-secondary);
+    font-size: 16px;
+  }
+  
+  .profileMenu {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 52;
+    width: 240px;
+    padding: 9px;
+    border: 1px solid var(--color-border);
+    border-radius: 15px;
+    background: var(--color-surface-elevated);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(22px);
+    animation: menuAppear 0.18s ease;
+  }
+  
+  .menuUser {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+  }
+  
+  .menuUser strong {
+    overflow: hidden;
+    color: var(--color-text-primary);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .menuUser span {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .menuDivider {
+    height: 1px;
+    margin: 5px 0;
+    background: var(--color-border);
+  }
+  
+  .menuItem,
+  .logoutButton {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-text-primary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+  
+  .menuItem:hover {
+    background: var(--color-surface);
+  }
+  
+  .logoutButton {
+    color: #F0808C;
+  }
+  
+  .logoutButton:hover {
+    background: rgba(240, 100, 120, 0.09);
+  }
+  
+  .dismissLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 51;
+    border: none;
+    background: transparent;
+  }
+  
+  .loadingPlaceholder {
+    width: 125px;
+    height: 44px;
+  }
+  
+  @keyframes menuAppear {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+  
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .profileName {
+      max-width: 85px;
+    }
+  
+    .profileMenu {
+      width: 220px;
+    }
+  }
+  

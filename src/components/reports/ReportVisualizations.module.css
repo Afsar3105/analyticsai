@@ -1,0 +1,247 @@
+
+.visualizations {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    width: 100%;
+    margin-top: 36px;
+  }
+  
+  .sectionHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  
+  .eyebrow,
+  .panelEyebrow {
+    display: block;
+    color: #9b9fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 9px;
+  }
+  
+  .sectionHeader h2 {
+    color: #f1f4ff;
+    font-size: 22px;
+    font-weight: 650;
+    margin: 0;
+  }
+  
+  .sectionHeader p,
+  .panelHeader p {
+    color: #929db5;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 7px 0 0;
+  }
+  
+  .chartCount {
+    color: #c3c9ff;
+    background: rgba(120, 149, 255, 0.12);
+    border: 1px solid rgba(120, 149, 255, 0.22);
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  
+  .chartPanel {
+    width: 100%;
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid rgba(145, 158, 190, 0.14);
+    border-radius: 16px;
+    background: rgba(20, 27, 48, 0.55);
+  }
+  
+  .panelHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 22px;
+  }
+  
+  .panelHeader h3 {
+    color: #edf1ff;
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  
+  .panelHeader p {
+    font-size: 12px;
+  }
+  
+
+
+  .toolSelector {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 6px;
+    border: 1px solid rgba(145, 158, 190, 0.14);
+    border-radius: 12px;
+    background: rgba(20, 27, 48, 0.55);
+    width: fit-content;
+    max-width: 100%;
+  }
+  
+  .toolButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #aab4ca;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  
+  .toolButton:hover {
+    color: #f1f4ff;
+    background: rgba(120, 149, 255, 0.08);
+  }
+  
+  .activeTool {
+    color: #ffffff;
+    background: linear-gradient(
+      110deg,
+      rgba(120, 149, 255, 0.24),
+      rgba(177, 140, 255, 0.22)
+    );
+    border-color: rgba(145, 158, 255, 0.35);
+  }
+  
+  .toolButton:focus-visible {
+    outline: 2px solid #9b9fff;
+    outline-offset: 3px;
+  }
+  
+  @media (max-width: 520px) {
+    .toolSelector {
+      width: 100%;
+    }
+  
+    .toolButton {
+      flex: 1;
+      padding: 10px 8px;
+      font-size: 11px;
+    }
+  }
+  
+
+  .chartWrapper {
+    width: 100%;
+    height: 310px;
+    min-width: 0;
+  }
+  
+  .emptyState {
+    min-height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    border: 1px dashed rgba(145, 158, 190, 0.2);
+    border-radius: 12px;
+    color: #929db5;
+    font-size: 13px;
+    text-align: center;
+  }
+  
+  .kpiGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 13px;
+  }
+  
+  .kpiCard {
+    min-width: 0;
+    padding: 17px;
+    border-radius: 12px;
+    border: 1px solid rgba(145, 158, 190, 0.13);
+    background: rgba(35, 44, 70, 0.42);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .kpiLabel {
+    color: #aab4ca;
+    font-size: 11px;
+    line-height: 1.5;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  
+  .kpiValue {
+    color: #f1f4ff;
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+  }
+  
+  .kpiNote {
+    color: #77849f;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+  
+  .disclaimer {
+    color: #78849e;
+    font-size: 11px;
+    line-height: 1.6;
+    margin: 17px 0 0;
+  }
+  
+  @media (max-width: 640px) {
+    .visualizations {
+      gap: 16px;
+      margin-top: 26px;
+    }
+  
+    .sectionHeader h2 {
+      font-size: 19px;
+    }
+  
+    .chartPanel {
+      padding: 16px;
+    }
+  
+    .chartWrapper {
+      height: 260px;
+    }
+  
+    .kpiGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+  
+    .kpiCard {
+      padding: 13px;
+    }
+  
+    .kpiValue {
+      font-size: 19px;
+    }
+  }
+  
+  @media (max-width: 380px) {
+    .kpiGrid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
