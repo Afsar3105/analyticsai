@@ -25,13 +25,7 @@ const UUID_PATTERN =
 
 export async function POST(request: Request) {
   // Keep this endpoint development-only for now.
-  if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      { success: false, message: "Not found" },
-      { status: 404 }
-    );
-  }
-
+  
   try {
     // Step 1: Validate the incoming request.
     const body = await request.json().catch(() => null);
