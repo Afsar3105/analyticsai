@@ -1,8 +1,9 @@
 
 import { NextResponse } from "next/server";
-import { isIP } from "node:net";
 import { Pool, type PoolConfig } from "pg";
-
+import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
+import { checkConnectionRateLimit } from "@/lib/security/rate-limiter";
+import { resolvePublicDatabaseHost } from "@/lib/security/host-validation";
 
 interface ConnectionInput {
   mode: "fields" | "url";
@@ -15,49 +16,32 @@ interface ConnectionInput {
   connectionString?: string;
 }
 
-function isUnsafeHost(host: string): boolean {
-  const normalized = host.trim().toLowerCase();
-
-  if (
-    !normalized ||
-    normalized === "localhost" ||
-    normalized.endsWith(".localhost") ||
-    normalized.endsWith(".local") ||
-    normalized === "0.0.0.0" ||
-    normalized === "::"
-  ) {
-    return true;
-  }
-
-  const version = isIP(normalized);
-
-  if (version === 4) {
-    const parts = normalized.split(".").map(Number);
-    const [a, b] = parts;
-
-    return (
-      a === 10 ||
-      a === 127 ||
-      a === 0 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    );
-  }
-
-  if (version === 6) {
-    return (
-      normalized === "::1" ||
-      normalized.startsWith("fc") ||
-      normalized.startsWith("fd") ||
-      normalized.startsWith("fe80:")
-    );
-  }
-
-  return false;
+interface ValidatedConnectionConfig {
+  config: PoolConfig;
 }
 
-function buildConnectionConfig(body: ConnectionInput): PoolConfig {
+function createSslConfig(
+  tlsServername?: string
+): NonNullable<PoolConfig["ssl"]> {
+  return tlsServername
+    ? {
+        rejectUnauthorized: true,
+        servername: tlsServername,
+      }
+    : {
+        rejectUnauthorized: true,
+      };
+}
+
+/**
+ * Builds a secure PostgreSQL connection configuration.
+ *
+ * DNS hostnames are resolved and validated before connecting.
+ * The validated IP is used as the connection destination.
+ */
+async function buildConnectionConfig(
+  body: ConnectionInput
+): Promise<ValidatedConnectionConfig> {
   if (body.mode === "url") {
     if (!body.connectionString?.trim()) {
       throw new Error("Enter your PostgreSQL connection string.");
@@ -78,21 +62,63 @@ function buildConnectionConfig(body: ConnectionInput): PoolConfig {
       throw new Error("Only PostgreSQL connection strings are supported.");
     }
 
-    if (isUnsafeHost(parsedUrl.hostname)) {
-      throw new Error("This database host is not allowed.");
+    if (!parsedUrl.hostname) {
+      throw new Error("Enter a valid PostgreSQL connection string.");
     }
 
-    return {
-      connectionString: body.connectionString.trim(),
-      max: 1,
-      connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 1_000,
-      ssl: parsedUrl.searchParams.get("sslmode") === "disable"
+    const host = parsedUrl.hostname;
+    const validatedHost = await resolvePublicDatabaseHost(host);
+
+    const port = parsedUrl.port
+      ? Number(parsedUrl.port)
+      : 5432;
+
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("Enter a valid port between 1 and 65535.");
+    }
+
+    let username: string;
+    let password: string;
+    let database: string;
+
+    try {
+      username = decodeURIComponent(parsedUrl.username);
+      password = decodeURIComponent(parsedUrl.password);
+      database = decodeURIComponent(
+        parsedUrl.pathname.replace(/^\/+/, "")
+      );
+    } catch {
+      throw new Error("Enter a valid PostgreSQL connection string.");
+    }
+
+    if (!username || !database) {
+      throw new Error("Enter a valid PostgreSQL connection string.");
+    }
+
+    const sslMode = parsedUrl.searchParams.get("sslmode");
+
+    const ssl =
+      sslMode === "disable"
         ? false
-        : { rejectUnauthorized: true },
+        : createSslConfig(validatedHost.tlsServername);
+
+    return {
+      config: {
+        host: validatedHost.address,
+        port,
+        database,
+        user: username,
+        password,
+        ssl,
+        application_name: "AnalyticsAI",
+        max: 1,
+        connectionTimeoutMillis: 10_000,
+        idleTimeoutMillis: 1_000,
+      },
     };
   }
 
+  // Fields-based connection.
   const host = body.host?.trim();
   const database = body.database?.trim();
   const username = body.username?.trim();
@@ -102,51 +128,113 @@ function buildConnectionConfig(body: ConnectionInput): PoolConfig {
     throw new Error("Please fill in all required connection fields.");
   }
 
-  if (isUnsafeHost(host)) {
-    throw new Error("This database host is not allowed.");
-  }
-
   const port = Number(body.port ?? 5432);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("Enter a valid port between 1 and 65535.");
   }
 
+  const validatedHost = await resolvePublicDatabaseHost(host);
+
   return {
-    host,
-    port,
-    database,
-    user: username,
-    password,
-    ssl: body.ssl === false ? false : { rejectUnauthorized: true },
-    max: 1,
-    connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 1_000,
+    config: {
+      host: validatedHost.address,
+      port,
+      database,
+      user: username,
+      password,
+      ssl:
+        body.ssl === false
+          ? false
+          : createSslConfig(validatedHost.tlsServername),
+      application_name: "AnalyticsAI",
+      max: 1,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 1_000,
+    },
   };
 }
 
 export async function POST(request: Request) {
-  // This initial connection-testing API is development-only.
-  if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      { success: false, message: "Not found" },
-      { status: 404 }
-    );
-  }
-
   let pool: Pool | undefined;
 
   try {
+    // Step 1: Require an authenticated user.
+    const supabase = await createSupabaseServerClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Please sign in to test a database connection.",
+        },
+        { status: 401 }
+      );
+    }
+
+    // Step 2: Enforce the per-user rate limit.
+    let rateLimit;
+
+    try {
+      rateLimit = await checkConnectionRateLimit(
+        user.id,
+        "test-connection"
+      );
+    } catch {
+      console.error("Connection test rate limiter unavailable.");
+
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Connection testing is temporarily unavailable. Please try again later.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (!rateLimit.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((rateLimit.reset - Date.now()) / 1000)
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Too many connection attempts. Please try again in a minute.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfter),
+          },
+        }
+      );
+    }
+
+    // Step 3: Validate the submitted connection details.
     const body = (await request.json()) as ConnectionInput;
 
     if (body.mode !== "fields" && body.mode !== "url") {
       return NextResponse.json(
-        { success: false, message: "Invalid connection mode." },
+        {
+          success: false,
+          message: "Invalid connection mode.",
+        },
         { status: 400 }
       );
     }
 
-    const config = buildConnectionConfig(body);
+    const { config } = await buildConnectionConfig(body);
+
+    // Step 4: Test the PostgreSQL connection.
     pool = new Pool(config);
 
     const result = await pool.query<{
@@ -157,7 +245,9 @@ export async function POST(request: Request) {
               current_user AS role_name`
     );
 
-    const tablesResult = await pool.query<{ table_name: string }>(`
+    const tablesResult = await pool.query<{
+      table_name: string;
+    }>(`
       SELECT table_name
       FROM information_schema.tables
       WHERE table_schema = 'public'
@@ -182,13 +272,17 @@ export async function POST(request: Request) {
       "Enter a valid PostgreSQL connection string.",
       "Only PostgreSQL connection strings are supported.",
       "This database host is not allowed.",
+      "Could not resolve the database hostname.",
       "Please fill in all required connection fields.",
       "Enter a valid port between 1 and 65535.",
     ];
 
     const isValidationError = validationErrors.includes(message);
 
-    console.error("External PostgreSQL connection test failed:", error);
+    console.error(
+      "External PostgreSQL connection test failed:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
 
     return NextResponse.json(
       {

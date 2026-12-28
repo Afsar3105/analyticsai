@@ -1,19 +1,16 @@
+
 import { NextResponse } from "next/server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/supabase-admin";
 
-export async function GET() {
-  // Keep this API development-only for now.
-  if (process.env.NODE_ENV === "production") {
-    return NextResponse.json(
-      { success: false, message: "Not found" },
-      { status: 404 }
-    );
-  }
+const noStoreHeaders = {
+  "Cache-Control": "private, no-store, max-age=0",
+};
 
+export async function GET() {
   try {
-    // Verify the currently signed-in user.
+    // Step 1: Verify the currently signed-in user.
     const supabase = await createSupabaseServerClient();
 
     const {
@@ -27,11 +24,14 @@ export async function GET() {
           success: false,
           message: "Please sign in to view your saved connections.",
         },
-        { status: 401 }
+        {
+          status: 401,
+          headers: noStoreHeaders,
+        }
       );
     }
 
-    // Retrieve only connections owned by this user.
+    // Step 2: Retrieve only connections owned by this user.
     const admin = createSupabaseAdminClient();
 
     const { data, error } = await admin
@@ -46,17 +46,27 @@ export async function GET() {
       throw new Error("Could not retrieve saved connections.");
     }
 
-    return NextResponse.json({
-      success: true,
-      connections: data ?? [],
-    });
+    // Step 3: Return safe connection metadata only.
+    return NextResponse.json(
+      {
+        success: true,
+        connections: data ?? [],
+      },
+      {
+        status: 200,
+        headers: noStoreHeaders,
+      }
+    );
   } catch {
     return NextResponse.json(
       {
         success: false,
         message: "Unable to load saved connections. Please try again.",
       },
-      { status: 500 }
+      {
+        status: 500,
+        headers: noStoreHeaders,
+      }
     );
   }
 }

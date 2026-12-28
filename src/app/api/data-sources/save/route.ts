@@ -1,13 +1,17 @@
+
 import { NextResponse } from "next/server";
-import { isIP } from "node:net";
 import { Pool, type PoolConfig } from "pg";
 
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 import { createSupabaseAdminClient } from "@/lib/supabase/supabase-admin";
+
 import {
   encryptConnectionString,
   ENCRYPTION_KEY_VERSION,
 } from "@/lib/security/connection-encryption";
+
+import { checkConnectionRateLimit } from "@/lib/security/rate-limiter";
+import { resolvePublicDatabaseHost } from "@/lib/security/host-validation";
 
 interface SaveConnectionInput {
   name: string;
@@ -21,50 +25,42 @@ interface SaveConnectionInput {
   connectionString?: string;
 }
 
-function isUnsafeHost(host: string): boolean {
-  const normalized = host.trim().toLowerCase();
-
-  if (
-    !normalized ||
-    normalized === "localhost" ||
-    normalized.endsWith(".localhost") ||
-    normalized.endsWith(".local") ||
-    normalized === "0.0.0.0" ||
-    normalized === "::"
-  ) {
-    return true;
-  }
-
-  const version = isIP(normalized);
-
-  if (version === 4) {
-    const [a, b] = normalized.split(".").map(Number);
-
-    return (
-      a === 10 ||
-      a === 127 ||
-      a === 0 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168)
-    );
-  }
-
-  if (version === 6) {
-    return (
-      normalized === "::1" ||
-      normalized.startsWith("fc") ||
-      normalized.startsWith("fd") ||
-      normalized.startsWith("fe80:")
-    );
-  }
-
-  return false;
+interface ValidatedConnectionConfig {
+  config: PoolConfig;
 }
 
-function buildConnectionConfig(
+/**
+ * Creates a TLS configuration.
+ *
+ * For DNS hostnames, the original hostname is retained
+ * for TLS certificate verification and SNI.
+ *
+ * For direct IP addresses, certificate IP SAN verification
+ * is used without overriding the servername.
+ */
+function createSslConfig(
+  tlsServername?: string
+): NonNullable<PoolConfig["ssl"]> {
+  return tlsServername
+    ? {
+        rejectUnauthorized: true,
+        servername: tlsServername,
+      }
+    : {
+        rejectUnauthorized: true,
+      };
+}
+
+/**
+ * Builds a validated PostgreSQL connection configuration.
+ *
+ * Both connection modes resolve and validate their host
+ * before creating a PostgreSQL connection pool.
+ */
+async function buildConnectionConfig(
   body: SaveConnectionInput
-): PoolConfig {
+): Promise<ValidatedConnectionConfig> {
+  // Connection URL mode.
   if (body.mode === "url") {
     if (!body.connectionString?.trim()) {
       throw new Error("Enter your PostgreSQL connection string.");
@@ -85,22 +81,64 @@ function buildConnectionConfig(
       throw new Error("Only PostgreSQL connections are supported.");
     }
 
-    if (isUnsafeHost(parsedUrl.hostname)) {
-      throw new Error("This database host is not allowed.");
+    if (!parsedUrl.hostname) {
+      throw new Error("Enter a valid PostgreSQL connection string.");
     }
 
+    const validatedHost = await resolvePublicDatabaseHost(
+      parsedUrl.hostname
+    );
+
+    const port = parsedUrl.port
+      ? Number(parsedUrl.port)
+      : 5432;
+
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("Enter a valid port between 1 and 65535.");
+    }
+
+    let username: string;
+    let password: string;
+    let database: string;
+
+    try {
+      username = decodeURIComponent(parsedUrl.username);
+      password = decodeURIComponent(parsedUrl.password);
+      database = decodeURIComponent(
+        parsedUrl.pathname.replace(/^\/+/, "")
+      );
+    } catch {
+      throw new Error("Enter a valid PostgreSQL connection string.");
+    }
+
+    if (!username || !database) {
+      throw new Error("Enter a valid PostgreSQL connection string.");
+    }
+
+    const sslMode = parsedUrl.searchParams.get("sslmode");
+
+    const ssl =
+      sslMode === "disable"
+        ? false
+        : createSslConfig(validatedHost.tlsServername);
+
     return {
-      connectionString: body.connectionString.trim(),
-      max: 1,
-      connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 1_000,
-      ssl:
-        parsedUrl.searchParams.get("sslmode") === "disable"
-          ? false
-          : { rejectUnauthorized: true },
+      config: {
+        host: validatedHost.address,
+        port,
+        database,
+        user: username,
+        password,
+        ssl,
+        application_name: "AnalyticsAI",
+        max: 1,
+        connectionTimeoutMillis: 10_000,
+        idleTimeoutMillis: 1_000,
+      },
     };
   }
 
+  // Individual fields mode.
   const host = body.host?.trim();
   const database = body.database?.trim();
   const username = body.username?.trim();
@@ -110,38 +148,41 @@ function buildConnectionConfig(
     throw new Error("Please fill in all required connection fields.");
   }
 
-  if (isUnsafeHost(host)) {
-    throw new Error("This database host is not allowed.");
-  }
-
   const port = Number(body.port ?? 5432);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("Enter a valid port between 1 and 65535.");
   }
 
+  const validatedHost = await resolvePublicDatabaseHost(host);
+
   return {
-    host,
-    port,
-    database,
-    user: username,
-    password,
-    ssl:
-      body.ssl === false
-        ? false
-        : { rejectUnauthorized: true },
-    max: 1,
-    connectionTimeoutMillis: 10_000,
-    idleTimeoutMillis: 1_000,
+    config: {
+      host: validatedHost.address,
+      port,
+      database,
+      user: username,
+      password,
+      ssl:
+        body.ssl === false
+          ? false
+          : createSslConfig(validatedHost.tlsServername),
+      application_name: "AnalyticsAI",
+      max: 1,
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 1_000,
+    },
   };
 }
 
 export async function POST(request: Request) {
-  // Keep this feature development-only until production
-  // authentication, rate limiting, and network protections are ready.
+  // Keep production access disabled until network protections are complete.
   if (process.env.NODE_ENV === "production") {
     return NextResponse.json(
-      { success: false, message: "Not found" },
+      {
+        success: false,
+        message: "Not found",
+      },
       { status: 404 }
     );
   }
@@ -149,8 +190,9 @@ export async function POST(request: Request) {
   let pool: Pool | undefined;
 
   try {
-    // Verify the current user.
+    // Step 1: Verify the current user.
     const supabase = await createSupabaseServerClient();
+
     const {
       data: { user },
       error: authError,
@@ -166,6 +208,46 @@ export async function POST(request: Request) {
       );
     }
 
+    // Step 2: Enforce the per-user save rate limit.
+    let rateLimit;
+
+    try {
+      rateLimit = await checkConnectionRateLimit(user.id, "save");
+    } catch {
+      console.error("Connection save rate limiter unavailable.");
+
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Saving connections is temporarily unavailable. Please try again later.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (!rateLimit.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((rateLimit.reset - Date.now()) / 1000)
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            "Too many save attempts. Please try again in a minute.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(retryAfter),
+          },
+        }
+      );
+    }
+
+    // Step 3: Validate the submitted details.
     const body = (await request.json()) as SaveConnectionInput;
 
     const name = body.name?.trim();
@@ -182,13 +264,17 @@ export async function POST(request: Request) {
 
     if (body.mode !== "fields" && body.mode !== "url") {
       return NextResponse.json(
-        { success: false, message: "Invalid connection mode." },
+        {
+          success: false,
+          message: "Invalid connection mode.",
+        },
         { status: 400 }
       );
     }
 
-    // Validate and test the connection before saving it.
-    const config = buildConnectionConfig(body);
+    // Step 4: Validate and test the connection.
+    const { config } = await buildConnectionConfig(body);
+
     pool = new Pool(config);
 
     const result = await pool.query<{
@@ -201,7 +287,7 @@ export async function POST(request: Request) {
 
     const databaseName = result.rows[0].database_name;
 
-    // Store the complete configuration encrypted.
+    // Step 5: Encrypt the complete connection configuration.
     const encrypted = encryptConnectionString(
       JSON.stringify({
         mode: body.mode,
@@ -215,20 +301,26 @@ export async function POST(request: Request) {
       })
     );
 
-    // Derive safe display metadata.
+    // Step 6: Derive safe display metadata.
     let host: string | null = null;
     let port: number | null = null;
+    let sslEnabled = true;
 
     if (body.mode === "fields") {
       host = body.host?.trim() ?? null;
       port = Number(body.port ?? 5432);
+      sslEnabled = body.ssl !== false;
     } else {
       const parsedUrl = new URL(body.connectionString!.trim());
+
       host = parsedUrl.hostname;
       port = Number(parsedUrl.port || 5432);
+
+      sslEnabled =
+        parsedUrl.searchParams.get("sslmode") !== "disable";
     }
 
-    // Save through the server-only admin client.
+    // Step 7: Save through the server-only admin client.
     const admin = createSupabaseAdminClient();
 
     const { data, error } = await admin
@@ -240,11 +332,7 @@ export async function POST(request: Request) {
         host,
         port,
         database_name: databaseName,
-        ssl_enabled:
-          body.mode === "fields"
-            ? body.ssl !== false
-            : new URL(body.connectionString!.trim())
-                .searchParams.get("sslmode") !== "disable",
+        ssl_enabled: sslEnabled,
         connection_ciphertext: encrypted.ciphertext,
         connection_iv: encrypted.iv,
         connection_auth_tag: encrypted.authTag,
@@ -278,11 +366,17 @@ export async function POST(request: Request) {
       "Enter a valid PostgreSQL connection string.",
       "Only PostgreSQL connections are supported.",
       "This database host is not allowed.",
+      "Could not resolve the database hostname.",
       "Please fill in all required connection fields.",
       "Enter a valid port between 1 and 65535.",
     ];
 
     const isValidationError = safeErrors.includes(message);
+
+    console.error(
+      "External PostgreSQL connection save failed:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
 
     return NextResponse.json(
       {

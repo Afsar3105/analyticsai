@@ -1,5 +1,6 @@
 
 import { NextResponse } from "next/server";
+import ipaddr from "ipaddr.js";
 
 import {
   getPostgresPool,
@@ -20,14 +21,49 @@ import { executePostgresQuery } from "@/lib/database/postgres-query-executor";
 import { getSavedPostgresPool } from "@/lib/database/saved-postgres-connection";
 import { createSupabaseServerClient } from "@/lib/supabase/supabase-server";
 
+import { checkAnalystRateLimit } from "@/lib/security/rate-limiter";
+
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "private, no-store, max-age=0",
+};
+
+/**
+ * Gets a guest identifier from the deployment environment.
+ *
+ * Local development uses a fixed loopback identifier.
+ * Production requires a valid IP supplied by Vercel.
+ */
+function getGuestIdentifier(request: Request): string {
+  if (process.env.NODE_ENV === "development") {
+    return "127.0.0.1";
+  }
+
+  if (process.env.VERCEL !== "1") {
+    throw new Error("Trusted client IP information is unavailable.");
+  }
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+
+  const forwardedFor = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    .trim();
+
+  const clientIp = realIp || forwardedFor;
+
+  if (!clientIp || !ipaddr.isValid(clientIp)) {
+    throw new Error("A valid client IP could not be determined.");
+  }
+
+  return ipaddr.parse(clientIp).toString();
+}
+
 export async function POST(request: Request) {
-  // Keep this endpoint development-only for now.
-  
   try {
-    // Step 1: Validate the incoming request.
+    // 1. Validate the incoming request.
     const body = await request.json().catch(() => null);
 
     if (
@@ -40,7 +76,7 @@ export async function POST(request: Request) {
           success: false,
           message: "A valid database selection and question are required.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
@@ -52,11 +88,11 @@ export async function POST(request: Request) {
           success: false,
           message: "Your question is too long. Maximum 2,000 characters.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
-    // A request must select either a built-in target or a saved connection.
+    // 2. Validate the selected database.
     const hasTarget =
       body.target === "demo" || body.target === "test";
 
@@ -75,52 +111,91 @@ export async function POST(request: Request) {
           success: false,
           message: "A valid database selection is required.",
         },
-        { status: 400 }
+        { status: 400, headers: NO_STORE_HEADERS }
       );
     }
 
+    // 3. Identify the signed-in user, if available.
+    const supabase = await createSupabaseServerClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    // Saved connections always require authentication.
+    if (hasConnectionId && (authError || !user)) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Please sign in to analyse a saved database.",
+        },
+        { status: 401, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    // 4. Apply rate limiting before database and Gemini operations.
+    let rateLimit;
+
+    try {
+      if (user) {
+        rateLimit = await checkAnalystRateLimit(user.id, "user");
+      } else {
+        const guestIdentifier = getGuestIdentifier(request);
+
+        rateLimit = await checkAnalystRateLimit(
+          guestIdentifier,
+          "guest"
+        );
+      }
+    } catch {
+      console.error("AnalyticsAI rate limiting is unavailable.");
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "The analysis service is temporarily unavailable. Please try again later.",
+        },
+        {
+          status: 503,
+          headers: NO_STORE_HEADERS,
+        }
+      );
+    }
+
+    if (!rateLimit.success) {
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((rateLimit.reset - Date.now()) / 1000)
+      );
+
+      return NextResponse.json(
+        {
+          success: false,
+          message: "You have reached the analysis request limit. Please try again shortly.",
+        },
+        {
+          status: 429,
+          headers: {
+            ...NO_STORE_HEADERS,
+            "Retry-After": String(retryAfter),
+          },
+        }
+      );
+    }
+
+    // 5. Retrieve the selected database and schema.
     let pool;
     let schema;
+
     let selectedTarget: DatabaseTarget | undefined;
     let selectedConnectionId: string | undefined;
 
-    // Step 2: Retrieve the selected database and its schema.
     if (hasConnectionId) {
-      selectedConnectionId = body.connectionId;
-
-      console.log(
-        "SELECTED CONNECTION ID:",
-        selectedConnectionId
-      );
-
-      // Saved connections are available only to signed-in users.
-      const supabase = await createSupabaseServerClient();
-
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !user) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: "Please sign in to analyse a saved database.",
-          },
-          { status: 401 }
-        );
-      }
-
+      selectedConnectionId = body.connectionId as string;
       // This function verifies ownership before decrypting credentials.
-      if (!selectedConnectionId) {
-        return NextResponse.json(
-          { success: false, error: "Please select a database connection." },
-          { status: 400 }
-        );
-      }
-      
       pool = await getSavedPostgresPool(
-        user.id,
+        user!.id,
         selectedConnectionId
       );
 
@@ -132,48 +207,26 @@ export async function POST(request: Request) {
       schema = await getDatabaseSchema(selectedTarget);
     }
 
-    
-    // Step 3: Debug the selected database schema.
-console.log("========== ANALYTICSAI SCHEMA DEBUG ==========");
-console.log("Database:", schema.databaseName);
-console.log("Tables:", schema.tables.length);
-
-for (const table of schema.tables) {
-  console.log(`Table: ${table.tableName}`);
-
-  console.log(
-    "Columns:",
-    table.columns.map((column) => column.name)
-  );
-
-  console.log(
-    "Relationships:",
-    table.relationships
-  );
-}
-
-console.log("========== END SCHEMA DEBUG ==========");
-
-// Generate SQL using Gemini.
-const generation = await generateSqlQuery({
-  question,
-  schema,
-});
+    // 6. Generate SQL using Gemini.
+    const generation = await generateSqlQuery({
+      question,
+      schema,
+    });
 
     if (!generation.success || !generation.sql) {
       return NextResponse.json(
         {
           success: false,
           stage: "generation",
-          message: generation.message || "SQL generation failed.",
+          message: "Unable to generate SQL for this question. Please try rephrasing it.",
         },
-        { status: 422 }
+        { status: 422, headers: NO_STORE_HEADERS }
       );
     }
 
     const sql = generation.sql;
 
-    // Step 4: Validate the generated SQL.
+    // 7. Validate the generated SQL.
     const validation = validateSqlQuery(sql);
 
     if (!validation.valid) {
@@ -183,15 +236,14 @@ const generation = await generateSqlQuery({
           stage: "validation",
           message: "The generated SQL did not pass validation.",
         },
-        { status: 422 }
+        { status: 422, headers: NO_STORE_HEADERS }
       );
     }
 
-    // Step 5: Execute the validated SQL on the selected database.
+    // 8. Execute the validated SQL.
     const result = await executePostgresQuery(pool, sql);
 
-    // Step 6: Generate a natural-English explanation.
-    // Failure here will not affect the query results.
+    // 9. Generate a natural-English explanation.
     const explanation = await generateAnalysisInsight({
       question,
       sql,
@@ -199,33 +251,36 @@ const generation = await generateSqlQuery({
       rowCount: result.rowCount,
     });
 
-    // Step 7: Return the analysis result.
-    // Never return database credentials or connection strings.
-    return NextResponse.json({
-      success: true,
-      ...(selectedTarget ? { target: selectedTarget } : {}),
-      ...(selectedConnectionId
-        ? { connectionId: selectedConnectionId }
-        : {}),
-      question,
-      sql,
-      explanation,
-      result: {
-        rows: result.rows,
-        rowCount: result.rowCount,
-        truncated: result.truncated,
+    // 10. Return the analysis result.
+    return NextResponse.json(
+      {
+        success: true,
+        ...(selectedTarget ? { target: selectedTarget } : {}),
+        ...(selectedConnectionId
+          ? { connectionId: selectedConnectionId }
+          : {}),
+        question,
+        sql,
+        explanation,
+        result: {
+          rows: result.rows,
+          rowCount: result.rowCount,
+          truncated: result.truncated,
+        },
+        message: "Analysis completed successfully.",
       },
-      message: "Analysis completed successfully.",
-    });
-  } catch (error) {
-    console.error("AnalyticsAI analysis failed:", error);
+      { headers: NO_STORE_HEADERS }
+    );
+  } catch {
+    // Do not expose raw database, authentication, or provider errors.
+    console.error("AnalyticsAI analysis request failed.");
 
     return NextResponse.json(
       {
         success: false,
         message: "Unable to complete the analysis. Please try again.",
       },
-      { status: 500 }
+      { status: 500, headers: NO_STORE_HEADERS }
     );
   }
 }
